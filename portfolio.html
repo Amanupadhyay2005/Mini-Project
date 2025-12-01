@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Analysis — CryptoHub</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav-inner">
+            <h1 class="brand">💎 Crypton</h1>
+            <nav>
+                <a href="page1.html">Home</a>
+                <a href="market.html">📊 Market</a>
+                <a href="dashboard.html">📈 Dashboard</a>
+                <a href="#" onclick="logout(); return false;" style="color: var(--danger);">🚪 Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Portfolio Summary -->
+        <section class="card">
+            <h2>🎯 Portfolio Analysis</h2>
+            <div class="portfolio-summary">
+                <div class="summary-item">
+                    <label>Total Value</label>
+                    <div class="summary-value" id="portfolioTotal">$10,000.00</div>
+                </div>
+                <div class="summary-item">
+                    <label>Cash Balance</label>
+                    <div class="summary-value" id="cashBalance">$10,000.00</div>
+                </div>
+                <div class="summary-item">
+                    <label>Invested Amount</label>
+                    <div class="summary-value" id="investedAmount">$0.00</div>
+                </div>
+                <div class="summary-item">
+                    <label>Overall Return</label>
+                    <div class="summary-value" id="overallReturn">+0.00%</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Holdings Detail -->
+        <section class="card">
+            <h3>🏦 Holdings Detail</h3>
+            <div class="holdings-detail" id="holdingsDetail">
+                <p style="text-align: center; padding: 2rem;">No holdings yet. Start trading!</p>
+            </div>
+        </section>
+
+        <!-- Allocation -->
+        <section class="card">
+            <h3>📈 Asset Allocation</h3>
+            <div id="allocationList" class="allocation-list">
+                <p style="text-align: center; padding: 2rem;">No allocation yet.</p>
+            </div>
+        </section>
+
+        <!-- Statistics -->
+        <section class="card">
+            <h3>📉 Statistics</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <label>Total Transactions</label>
+                    <div class="stat-big" id="totalTx">0</div>
+                </div>
+                <div class="stat-item">
+                    <label>Buy Transactions</label>
+                    <div class="stat-big" id="buyTx">0</div>
+                </div>
+                <div class="stat-item">
+                    <label>Sell Transactions</label>
+                    <div class="stat-big" id="sellTx">0</div>
+                </div>
+                <div class="stat-item">
+                    <label>Avg Buy Price</label>
+                    <div class="stat-big" id="avgPrice">$0.00</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="container footer">
+        <small>💡 Track your investment performance in detail</small>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        function initPortfolio() {
+            const user = getCurrentUser();
+            if (!user) {
+                location.href = 'login.html';
+                return;
+            }
+
+            updatePortfolioSummary();
+            updateHoldingsDetail();
+            updateAllocation();
+            updateStatistics();
+
+            // Update every 5 seconds
+            setInterval(() => {
+                updatePortfolioSummary();
+                updateHoldingsDetail();
+                updateAllocation();
+            }, 5000);
+        }
+
+        function updatePortfolioSummary() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const prices = load('mcx_prices', {});
+
+            let totalValue = account.usd;
+            let totalInvested = 0;
+
+            Object.entries(account.holdings).forEach(([coin, qty]) => {
+                if (qty > 0) {
+                    const price = prices[coin] || 0;
+                    totalValue += qty * price;
+                    totalInvested += qty * price;
+                }
+            });
+
+            const returnAmount = totalValue - 10000;
+            const returnPercent = (returnAmount / 10000 * 100).toFixed(2);
+
+            document.getElementById('portfolioTotal').textContent = '$' + fmt(totalValue);
+            document.getElementById('cashBalance').textContent = '$' + fmt(account.usd);
+            document.getElementById('investedAmount').textContent = '$' + fmt(totalInvested);
+            
+            const returnEl = document.getElementById('overallReturn');
+            returnEl.textContent = (returnPercent >= 0 ? '+' : '') + returnPercent + '%';
+            returnEl.style.color = returnPercent >= 0 ? '#10b981' : '#ef4444';
+        }
+
+        function updateHoldingsDetail() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const prices = load('mcx_prices', {});
+            const coins = load('mcx_coins', []);
+
+            const holdings = Object.entries(account.holdings)
+                .filter(([, qty]) => qty > 0)
+                .map(([coinId, qty]) => {
+                    const coinData = coins.find(c => c.id === coinId);
+                    const currentPrice = prices[coinId] || coinData?.price || 0;
+                    const value = qty * currentPrice;
+                    return { coinId, qty, currentPrice, value, name: coinData?.name || coinId };
+                });
+
+            if (holdings.length === 0) {
+                document.getElementById('holdingsDetail').innerHTML = 
+                    '<p style="text-align: center; padding: 2rem;">No holdings yet. Start trading!</p>';
+                return;
+            }
+
+            const html = holdings.map(h => `
+                <div class="holding-detail-card">
+                    <div class="holding-header">
+                        <div>
+                            <h4>${h.name} (${h.coinId})</h4>
+                            <small>${fmt(h.qty)} coins</small>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.2rem; font-weight: bold;">$${fmt(h.value)}</div>
+                            <small>@ $${fmt(h.currentPrice)}</small>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('holdingsDetail').innerHTML = html;
+        }
+
+        function updateAllocation() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const prices = load('mcx_prices', {});
+
+            let totalValue = account.usd;
+            const allocations = [];
+
+            Object.entries(account.holdings).forEach(([coin, qty]) => {
+                if (qty > 0) {
+                    const price = prices[coin] || 0;
+                    allocations.push({ coin, qty, value: qty * price });
+                    totalValue += qty * price;
+                }
+            });
+
+            if (allocations.length === 0) {
+                document.getElementById('allocationList').innerHTML = 
+                    '<p style="text-align: center; padding: 2rem;">No allocation yet.</p>';
+                return;
+            }
+
+            const html = [
+                ...allocations.map(a => {
+                    const percent = (a.value / totalValue * 100).toFixed(2);
+                    return `
+                        <div class="allocation-item">
+                            <div class="allocation-label">${a.coin}</div>
+                            <div class="allocation-bar">
+                                <div class="allocation-fill" style="width: ${percent}%; background: hsl(${Math.random() * 360}, 70%, 50%);"></div>
+                            </div>
+                            <div class="allocation-percent">${percent}%</div>
+                        </div>
+                    `;
+                }),
+                `
+                <div class="allocation-item">
+                    <div class="allocation-label">Cash</div>
+                    <div class="allocation-bar">
+                        <div class="allocation-fill" style="width: ${(account.usd / totalValue * 100).toFixed(2)}%; background: #3b82f6;"></div>
+                    </div>
+                    <div class="allocation-percent">${(account.usd / totalValue * 100).toFixed(2)}%</div>
+                </div>
+                `
+            ].join('');
+
+            document.getElementById('allocationList').innerHTML = html;
+        }
+
+        function updateStatistics() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+
+            const transactions = account.transactions || [];
+            const buyTx = transactions.filter(t => t.type === 'BUY').length;
+            const sellTx = transactions.filter(t => t.type === 'SELL').length;
+
+            let avgPrice = 0;
+            if (buyTx > 0) {
+                const totalSpent = transactions
+                    .filter(t => t.type === 'BUY')
+                    .reduce((sum, t) => sum + t.total, 0);
+                const totalBought = transactions
+                    .filter(t => t.type === 'BUY')
+                    .reduce((sum, t) => sum + t.amount, 0);
+                avgPrice = totalBought > 0 ? totalSpent / totalBought : 0;
+            }
+
+            document.getElementById('totalTx').textContent = transactions.length;
+            document.getElementById('buyTx').textContent = buyTx;
+            document.getElementById('sellTx').textContent = sellTx;
+            document.getElementById('avgPrice').textContent = '$' + fmt(avgPrice);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initPortfolio);
+        } else {
+            initPortfolio();
+        }
+    </script>
+</body>
+</html>

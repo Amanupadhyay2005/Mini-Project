@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - CryptoHub</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav-inner">
+            <h1 class="brand">💎 Crypton</h1>
+            <nav>
+                <a href="page1.html">Home</a>
+                <a href="login.html">Login</a>
+                <a href="register.html">Register</a>
+                <a href="market.html">Market</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container hero" style="max-width: 600px;">
+        <h2 style="font-size: 2rem;">Welcome Back</h2>
+        <p>Sign in to your CryptoHub account to access your portfolio and start trading</p>
+
+        <form id="loginForm">
+            <label>Email Address</label>
+            <input type="email" name="email" required placeholder="your@email.com" />
+
+            <label>Password</label>
+            <input type="password" name="password" required placeholder="••••••••" />
+
+            <button type="submit" class="btn" style="width: 100%; margin-top: 1.5rem;">
+                🔓 Sign In
+            </button>
+        </form>
+
+        <p style="text-align: center; margin-top: 2rem; color: var(--text-light);">
+            Don't have an account? <a href="register.html" style="color: var(--primary); text-decoration: none; font-weight: 600;">Create one</a>
+        </p>
+
+        <div class="card" style="margin-top: 2.5rem; background: rgba(99, 102, 241, 0.05); border-left: 4px solid var(--primary);">
+            <h4 style="color: var(--primary); margin-bottom: 1rem;">🎯 Demo Account</h4>
+            <p style="font-size: 0.95rem; color: var(--text-light); margin-bottom: 0.5rem;">
+                <strong>Email:</strong> demo@example.com
+            </p>
+            <p style="font-size: 0.95rem; color: var(--text-light);">
+                <strong>Password:</strong> demo123456
+            </p>
+        </div>
+    </main>
+
+    <footer class="container footer">
+        <small>✨ Demo Version - Educational Purpose Only</small>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Live Market — CryptoHub</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav-inner">
+            <h1 class="brand">💎 Crypton</h1>
+            <nav>
+                <a href="page1.html">Home</a>
+                <a href="dashboard.html">📊 Dashboard</a>
+                <a href="portfolio.html">🎯 Portfolio</a>
+                <a href="#" onclick="logout(); return false;" style="color: var(--danger);">🚪 Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Wallet Summary -->
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h3 style="margin: 0; font-size: 1.3rem;">💼 Your Account</h3>
+                    <p style="margin: 0.5rem 0 0 0; color: var(--text-light); font-size: 0.95rem;">
+                        Logged in as: <strong id="currentUser" style="color: var(--primary);">(loading...)</strong>
+                    </p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin: 0; color: var(--text-light); font-size: 0.9rem;">Available Balance</p>
+                    <h2 style="margin: 0.5rem 0 0 0; background: var(--gradient-2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+                        $<span id="usdBalance">0.00</span>
+                    </h2>
+                </div>
+            </div>
+        </section>
+
+        <!-- Market Table -->
+        <section class="card">
+            <h2 style="margin-bottom: 1.5rem;">📊 Live Market</h2>
+            <table id="marketTable" class="market-table">
+                <thead>
+                    <tr>
+                        <th>Cryptocurrency</th>
+                        <th>Current Price</th>
+                        <th>24h Change</th>
+                        <th>You Hold</th>
+                        <th>Trade</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 3rem;">
+                            <p style="color: var(--text-light);">Loading market data...</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Holdings -->
+        <section class="card">
+            <h3 style="margin-bottom: 1.5rem;">🏆 Your Holdings</h3>
+            <div id="holdingsList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                <p style="color: var(--text-light);">(loading...)</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="container footer">
+        <small>⚡ Prices update every 3 seconds. 📱 All data stored locally in your browser.</small>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

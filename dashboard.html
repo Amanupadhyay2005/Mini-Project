@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard — CryptoHub</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header class="nav">
+        <div class="container nav-inner">
+            <h1 class="brand">💎 Crypton</h1>
+            <nav>
+                <a href="page1.html">Home</a>
+                <a href="market.html">📊 Market</a>
+                <a href="portfolio.html">🎯 Portfolio</a>
+                <a href="#" onclick="logout(); return false;" style="color: var(--danger);">🚪 Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Welcome Section -->
+        <section class="card">
+            <h2>📈 Analytics Dashboard</h2>
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Portfolio Value</div>
+                    <div class="stat-value" id="portfolioValue">$10,000.00</div>
+                    <div class="stat-change" id="portfolioChange">+0.00%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Available Balance</div>
+                    <div class="stat-value" id="availableBalance">$10,000.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Invested</div>
+                    <div class="stat-value" id="totalInvested">$0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Holdings</div>
+                    <div class="stat-value" id="holdingCount">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Portfolio Chart -->
+        <section class="card">
+            <h3 style="margin-bottom: 1.5rem;">💰 Asset Distribution</h3>
+            <div style="max-width: 500px; margin: 0 auto;">
+                <canvas id="portfolioChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Recent Transactions -->
+        <section class="card">
+            <h3 style="margin-bottom: 1.5rem;">📝 Recent Transactions</h3>
+            <table class="market-table">
+                <thead>
+                    <tr>
+                        <th>Date/Time</th>
+                        <th>Type</th>
+                        <th>Cryptocurrency</th>
+                        <th>Amount</th>
+                        <th>Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionTable">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem;">No transactions yet</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Top Performers -->
+        <section class="card">
+            <h3>Top Performers</h3>
+            <div id="topPerformers" class="top-performers">
+                <p style="text-align: center; color: #999;">Loading...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="container footer">
+        <small>💡 Dashboard updates in real-time. Check back often!</small>
+    </footer>
+
+    <script src="app.js"></script>
+    <script>
+        // Dashboard specific initialization
+        let chartInstance = null;
+
+        function initDashboard() {
+            const user = getCurrentUser();
+            if (!user) {
+                location.href = 'login.html';
+                return;
+            }
+
+            updateDashboardStats();
+            updatePortfolioChart();
+            updateRecentTransactions();
+            updateTopPerformers();
+
+            // Update every 5 seconds
+            setInterval(() => {
+                updateDashboardStats();
+                updatePortfolioChart();
+                updateTopPerformers();
+            }, 5000);
+        }
+
+        function updateDashboardStats() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const prices = load('mcx_prices', {});
+
+            let totalValue = account.usd;
+            let totalInvested = 0;
+            let holdingCount = 0;
+
+            Object.entries(account.holdings).forEach(([coin, qty]) => {
+                if (qty > 0) {
+                    const price = prices[coin] || 0;
+                    totalValue += qty * price;
+                    totalInvested += qty * price;
+                    holdingCount++;
+                }
+            });
+
+            const change = ((totalValue - 10000) / 10000 * 100).toFixed(2);
+
+            document.getElementById('portfolioValue').textContent = '$' + fmt(totalValue);
+            document.getElementById('portfolioChange').textContent = (change >= 0 ? '+' : '') + change + '%';
+            document.getElementById('portfolioChange').style.color = change >= 0 ? '#10b981' : '#ef4444';
+            document.getElementById('availableBalance').textContent = '$' + fmt(account.usd);
+            document.getElementById('totalInvested').textContent = '$' + fmt(totalInvested);
+            document.getElementById('holdingCount').textContent = holdingCount;
+        }
+
+        function updatePortfolioChart() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const prices = load('mcx_prices', {});
+
+            const labels = [];
+            const data = [];
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+            Object.entries(account.holdings).forEach(([coin, qty], idx) => {
+                if (qty > 0) {
+                    const price = prices[coin] || 0;
+                    labels.push(coin);
+                    data.push(qty * price);
+                }
+            });
+
+            // Add available balance
+            if (account.usd > 0) {
+                labels.push('Cash');
+                data.push(account.usd);
+            }
+
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors.slice(0, labels.length)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateRecentTransactions() {
+            const user = getCurrentUser();
+            const account = load('mcx_accounts', {})[user.email];
+            const tbody = document.getElementById('transactionTable');
+
+            if (!account.transactions || account.transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No transactions yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = account.transactions
+                .sort((a, b) => b.timestamp - a.timestamp)
+                .slice(0, 10)
+                .map(tx => {
+                    const date = new Date(tx.timestamp).toLocaleString();
+                    const typeColor = tx.type === 'BUY' ? 'color: #10b981;' : 'color: #ef4444;';
+                    return `
+                        <tr>
+                            <td>${date}</td>
+                            <td style="${typeColor} font-weight: 600;">${tx.type}</td>
+                            <td>${tx.coin}</td>
+                            <td>${fmt(tx.amount)}</td>
+                            <td>$${fmt(tx.price)}</td>
+                            <td>$${fmt(tx.total)}</td>
+                        </tr>
+                    `;
+                }).join('');
+        }
+
+        function updateTopPerformers() {
+            const prices = load('mcx_prices', {});
+            const coins = load('mcx_coins', []);
+
+            const performers = coins
+                .map(coin => {
+                    const current = prices[coin.id] || coin.price;
+                    const change = ((current - coin.price) / coin.price * 100);
+                    return { ...coin, change, current };
+                })
+                .sort((a, b) => b.change - a.change)
+                .slice(0, 3);
+
+            const html = performers.map(coin => `
+                <div class="performer-card">
+                    <div class="performer-name">${coin.id}</div>
+                    <div class="performer-change ${coin.change >= 0 ? 'positive' : 'negative'}">
+                        ${coin.change >= 0 ? '↑' : '↓'} ${Math.abs(coin.change).toFixed(2)}%
+                    </div>
+                    <div class="performer-price">$${fmt(coin.current)}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('topPerformers').innerHTML = html;
+        }
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDashboard);
+        } else {
+            initDashboard();
+        }
+    </script>
+</body>
+</html>
